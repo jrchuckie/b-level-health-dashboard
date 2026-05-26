@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电商三部 · 商家分层健康度分析</title>
+<style>
+  :root {
+    --red: #E8304A;
+    --green: #00A870;
+    --yellow: #F5A623;
+    --blue: #1890FF;
+    --gray: #8C8C8C;
+    --bg: #F5F5F7;
+    --card: #FFFFFF;
+    --border: #E8E8E8;
+    --text-primary: #1C1C1E;
+    --text-secondary: #666;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+  .header {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header .meta { font-size: 13px; color: var(--text-secondary); }
+  .notice {
+    background: #FFF7E6;
+    border: 1px solid #FFD591;
+    border-radius: 8px;
+    padding: 10px 16px;
+    margin: 20px 32px 0;
+    font-size: 13px;
+    color: #874D00;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .main { padding: 20px 32px 40px; }
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title .badge {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #F0F0F0;
+    color: #555;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+  }
+  .card .label { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+  .card .value { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .card .sub { font-size: 13px; margin-top: 6px; color: var(--text-secondary); }
+  .card .wow { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 500; margin-top: 4px; }
+  .wow.up { color: var(--green); }
+  .wow.down { color: var(--red); }
+  .wow.flat { color: var(--gray); }
+  .red { color: var(--red); }
+  .green { color: var(--green); }
+  .yellow { color: var(--yellow); }
+  .highlight-card {
+    background: var(--card);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .highlight-card .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .highlight-card .row:last-child { border-bottom: none; }
+  .highlight-card .row .key { font-size: 14px; color: var(--text-secondary); }
+  .highlight-card .row .val { font-size: 14px; font-weight: 600; }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 0;
+  }
+  .bar-label { font-size: 13px; color: var(--text-secondary); width: 120px; flex-shrink: 0; }
+  .bar-wrap { flex: 1; background: #F0F0F0; border-radius: 4px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; }
+  .bar-val { font-size: 13px; font-weight: 600; width: 60px; text-align: right; }
+  .diagnosis {
+    background: #F6FFED;
+    border: 1px solid #B7EB8F;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .diagnosis .title { font-weight: 600; margin-bottom: 6px; color: var(--green); }
+  .alert {
+    background: #FFF1F0;
+    border: 1px solid #FFCCC7;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .alert .title { font-weight: 600; margin-bottom: 6px; color: var(--red); }
+  .period-tag {
+    display: inline-block;
+    font-size: 12px;
+    color: var(--blue);
+    background: #E6F4FF;
+    border-radius: 4px;
+    padding: 2px 8px;
+    margin-left: 8px;
+  }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 28px 0 4px; }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 700px) {
+    .two-col { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: 1fr 1fr; }
+    .main { padding: 16px; }
+    .header { padding: 16px; flex-direction: column; gap: 4px; align-items: flex-start; }
+    .notice { margin: 12px 16px 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⚡ 电商三部 · 商家分层健康度分析</h1>
+  <div class="meta">当期：2026-04-27 ~ 2026-05-26 &nbsp;|&nbsp; 上期：2026-03-28 ~ 2026-04-26</div>
+</div>
+
+<div class="notice">
+  ⚠️ <span><strong>数据说明：</strong>当前数据来源于 BI 导出（行数上限 20,000 行），覆盖 B3–B6 层级商家。B1/B2 层级因数据量过大已被截断，不在本次统计范围内。B 分层定义：B6≥100万、B5 50-100万、B4 10-50万、B3 1-10万（月 GMV）。</span>
+</div>
+
+<div class="main">
+
+  <!-- ===== 一、B5/B6 头部商家 ===== -->
+  <div class="section-title">
+    🏆 一、B5/B6 头部商家
+    <span class="badge">存量保级监控</span>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">当期 B5/B6 商家数</div>
+      <div class="value">1,775</div>
+      <div class="sub">上期：1,922 家</div>
+      <div class="wow down">▼ 环比 -147 家</div>
+    </div>
+    <div class="card">
+      <div class="label">店均 GMV</div>
+      <div class="value">119.1<span style="font-size:16px;font-weight:400">万</span></div>
+      <div class="sub">上期：118.5 万</div>
+      <div class="wow up">▲ 环比 +0.5%</div>
+    </div>
+    <div class="card">
+      <div class="label">降级商家数</div>
+      <div class="value red">472</div>
+      <div class="sub">占上期 B5/B6 的 <strong class="red">24.6%</strong></div>
+    </div>
+    <div class="card">
+      <div class="label">降级后仍动销</div>
+      <div class="value yellow">382</div>
+      <div class="sub">完全退出（无动销）：<strong class="red">90 家</strong></div>
+    </div>
+  </div>
+
+  <div class="highlight-card" style="margin-top:12px">
+    <div class="row">
+      <div class="key">降级商家构成</div>
+      <div class="val" style="font-weight:400">
+        仍有动销（已降至B3/B4）<strong class="yellow">382 家</strong>
+        &nbsp;+&nbsp;
+        完全无动销 <strong class="red">90 家</strong>
+      </div>
+    </div>
+    <div class="row">
+      <div class="key">商家数环比</div>
+      <div class="val red">-147 家（-7.6%）</div>
+    </div>
+    <div class="row">
+      <div class="key">头商席位争夺</div>
+      <div class="val">新晋 B5/B6：<strong class="green">+325 家</strong> &nbsp;|&nbsp; 保级率（估算）：约 75.4%</div>
+    </div>
+  </div>
+
+  <div class="alert">
+    <div class="title">🔴 风险信号</div>
+    上期 B5/B6 中有 <strong>24.6%（472家）</strong> 在本期降级，其中 90 家完全停止动销。头商席位争夺激烈，存量压力不容忽视。需按 GMV 缺口降序逐一摸排降级原因（战略性退出 vs 可召回）。
+  </div>
+
+  <hr class="divider">
+
+  <!-- ===== 二、B4- 腰部商家 ===== -->
+  <div class="section-title">
+    💪 二、B4-（B3/B4）腰部商家
+    <span class="badge">供给扩张监控</span>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">当期 B3/B4 商家数</div>
+      <div class="value">16,133</div>
+      <div class="sub">上期：15,948 家</div>
+      <div class="wow up">▲ 环比 +185 家</div>
+    </div>
+    <div class="card">
+      <div class="label">店均 GMV</div>
+      <div class="value">9.5<span style="font-size:16px;font-weight:400">万</span></div>
+      <div class="sub">上期：10.0 万</div>
+      <div class="wow down">▼ 环比 -5.0%</div>
+    </div>
+    <div class="card">
+      <div class="label">当期 B4 商家数</div>
+      <div class="value">6,348</div>
+      <div class="sub">上期：6,617 家</div>
+    </div>
+    <div class="card">
+      <div class="label">跃迁到 B4 商家</div>
+      <div class="value green">1,072</div>
+      <div class="sub">占当期 B4 的 <strong class="green">16.9%</strong></div>
+    </div>
+  </div>
+
+  <div class="highlight-card" style="margin-top:12px">
+    <div class="row">
+      <div class="key">B4 商家结构</div>
+      <div class="val" style="font-weight:400">
+        本期新晋 B4（跃迁）<strong class="green">1,072 家（16.9%）</strong>
+        &nbsp;+&nbsp;
+        持续 B4 <strong>5,276 家（83.1%）</strong>
+      </div>
+    </div>
+    <div class="row">
+      <div class="key">腰部供给质量</div>
+      <div class="val red">店均 GMV 环比 -5.0%（规模在涨但单店产出在跌）</div>
+    </div>
+    <div class="row">
+      <div class="key">诊断</div>
+      <div class="val">量涨质跌 → 新晋 B4 拉低整体单产，需关注跃迁商家的持续经营能力</div>
+    </div>
+  </div>
+
+  <div style="margin-top:12px">
+    <div class="bar-row">
+      <div class="bar-label">B4 商家规模</div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:100%;background:#1890FF"></div></div>
+      <div class="bar-val" style="color:#1890FF">6,348 家</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">其中新跃迁</div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:16.9%;background:#00A870"></div></div>
+      <div class="bar-val" style="color:#00A870">1,072 家</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">持续 B4</div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:83.1%;background:#BAE7FF"></div></div>
+      <div class="bar-val" style="color:#555">5,276 家</div>
+    </div>
+  </div>
+
+  <div class="diagnosis">
+    <div class="title">💡 诊断思路</div>
+    腰部商家数量环比 +185 家（供给在扩），但店均 GMV 环比 -5.0%（单产在跌）—— 典型的「量涨质跌」信号。
+    建议：① 追踪新跃迁 B4 商家的留存率（30天内是否持续动销）；② 关注从 B4 降级至 B3 的商家，诊断是否有可挽回的中腰部。
+  </div>
+
+  <hr class="divider">
+
+  <!-- ===== 三、新商家 ===== -->
+  <div class="section-title">
+    🌱 三、新开商家
+    <span class="badge">近30天首次动销（2026年）</span>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">新动销商家数</div>
+      <div class="value">332</div>
+      <div class="sub">首次动销在 2026-04-27 后</div>
+    </div>
+    <div class="card">
+      <div class="label">新商店均 GMV</div>
+      <div class="value">31.1<span style="font-size:16px;font-weight:400">万</span></div>
+      <div class="sub">（仅统计有动销记录的商家）</div>
+    </div>
+    <div class="card">
+      <div class="label">新商动销率</div>
+      <div class="value green">100%</div>
+      <div class="sub">⚠️ 见口径说明</div>
+    </div>
+    <div class="card">
+      <div class="label">有效动销商家</div>
+      <div class="value green">332</div>
+      <div class="sub">GMV &gt; 0 的商家数</div>
+    </div>
+  </div>
+
+  <div class="alert" style="background:#E6F4FF;border-color:#91CAFF">
+    <div class="title" style="color:#1890FF">📌 口径说明</div>
+    本次数据来源于「GMV > 0」的商家明细表，<strong>不包含发品但未动销的商家</strong>。因此「动销率」=「有动销记录商家 / 有动销记录商家」= 100%，并非真实的全量新商动销率。
+    <br><br>
+    真实「新商 30 日动销率」= 新商动销数 / 全部新入驻商家数（包括未动销商家），需要从新商招商表单独取数。本期参考值：<strong>全行业新商 30D 动销率约 54.6%</strong>（来源：周报 2026-05-26）。
+  </div>
+
+  <div class="highlight-card" style="margin-top:12px">
+    <div class="row">
+      <div class="key">新商店均 GMV 结构</div>
+      <div class="val" style="font-weight:400">31.1 万（含大商首开拉高均值，中位数可能更低）</div>
+    </div>
+    <div class="row">
+      <div class="key">B分层分布（新商）</div>
+      <div class="val">B4+ 占比偏高（店均 GMV 已达 31 万，多为 B3/B4 层级）</div>
+    </div>
+    <div class="row">
+      <div class="key">重点关注</div>
+      <div class="val red">首次动销后 30 天内是否持续经营 → 留存率是关键</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ===== 综合诊断 ===== -->
+  <div class="section-title">
+    🔍 综合诊断小结
+  </div>
+
+  <div class="two-col">
+    <div class="alert">
+      <div class="title">🔴 风险</div>
+      <ul style="padding-left:16px; line-height:2">
+        <li>B5/B6 头商数量环比 <strong>-147 家（-7.6%）</strong>，降级率 24.6%</li>
+        <li>90 家头商完全无动销，需 1v1 召回摸排</li>
+        <li>B4- 腰部店均 GMV 环比 <strong>-5.0%</strong>，量涨质跌信号</li>
+      </ul>
+    </div>
+    <div class="diagnosis">
+      <div class="title">🟢 机会</div>
+      <ul style="padding-left:16px; line-height:2">
+        <li>头商店均 GMV 环比 <strong>+0.5%</strong>，留存头商质量稳住</li>
+        <li>新晋 B4 跃迁商家 <strong>1,072 家（16.9%）</strong>，腰部供给有活力</li>
+        <li>近30天新动销商家 332 家，店均 GMV 31.1 万，质量不低</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="margin-top: 32px; text-align: center; font-size: 12px; color: var(--gray);">
+    数据截至 2026-05-26 · 三部商家分层健康度分析 · 来源：BI Analysis #48952
+  </div>
+
+</div>
+</body>
+</html>
